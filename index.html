@@ -176,7 +176,7 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}summar
         <p><b>Capital.</b> You start with 4 political capital and receive 2 more each week. What you do not spend carries over.</p>
         <p><b>Public support.</b> It tends to fall as the crisis goes on. While it is at 0, Congress blocks everything except a speech at the United Nations, the back channel and an offer to Santa.</p>
         <p><b>Intelligence.</b> The higher it is, the more of your weekly report is true. At 4 or higher, you also see exact figures for unrest and toy production.</p>
-        <p><b>Force.</b> With NATO approval, a raid succeeds if your intelligence is at least equal to Santa’s defenses. Without approval, it must be at least 4 higher, and using force costs 2 more public support and 1 more escalation. When intelligence is below 4, airstrikes kill many more elves and cost 1 more public support.</p>
+        <p><b>Force.</b> With NATO approval, a raid succeeds if your intelligence is at least equal to Santa’s defenses. Without approval, it must be at least 4 higher, and using force costs 2 more public support and 1 more escalation. Airstrikes lower Santa’s defenses by 3, but this helps only a raid in a later week. When intelligence is below 4, airstrikes kill many more elves and cost 1 more public support.</p>
         <p><b>Sanctions.</b> They go further each time that you order them. The first two rounds put pressure on Santa. After that they slow the toys more, but they also raise escalation, and from the fourth round on they cost public support.</p>
         <p><b>Objective.</b> The outcome that you choose in the first week gives you a small advantage at the start, and the final report judges the result by it.</p>
         <p><b>Allies.</b> NATO approves the use of force only while all 32 members agree. The last three have to be won over with pledges and telephone calls, and each of them also has a condition that has to be met. If an attack kills 20 or more elves, Denmark becomes less willing to support you. If it kills 100 or more, Canada does too.</p>
@@ -210,7 +210,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:t
 #final h2{margin:34px 0 6px;font-size:21px}
 #final dl{margin:0;border-top:2px solid #111}#final dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px;border-bottom:1px solid var(--line);padding:9px 0}#final dd{margin:0;font-weight:700}
 #fform{max-width:680px;margin:20px 0 0;padding:16px 20px 18px;background:#fff;border:1px solid var(--line);font-size:15px}#fform h3{font-size:17px;margin:2px 0 10px}#fform table{width:100%;border-collapse:collapse}#fform th,#fform td{border:1px solid #8b9398;padding:6px 10px;text-align:left;vertical-align:top;font-weight:400}#fform th{width:38%;background:#eef0f1}#fform td{font-weight:700}
-#fw{border:1px solid var(--blue);background:#fff;padding:14px 18px;margin-bottom:32px;max-width:680px}#fw b{display:block;color:var(--blue)}#fw p{margin-top:4px}body.evening{--g:#08080a;--ink:#b9b1a2;--line:#2c2a2a;--blue:#8b8577;--warn:#b9b1a2;color-scheme:dark}
+#fw{border:1px solid var(--blue);background:#fff;padding:14px 18px;margin-bottom:32px;max-width:680px}#fw b{display:block;color:var(--blue)}#fw p{margin-top:4px}#fw div+div{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}body.evening{--g:#08080a;--ink:#b9b1a2;--line:#2c2a2a;--blue:#8b8577;--warn:#b9b1a2;color-scheme:dark}
 body.evening #fw{background:none}body.evening #final h1{font:400 64px/1 'IM Fell English',Georgia,serif;color:#d8cfbd}
 body.evening #fp{font:21px/1.62 'IM Fell English',Georgia,serif;max-width:640px;color:#c9c0ae}
 body.evening #fp p+p{margin-top:22px}body.evening #fp p:nth-child(n+5){color:#a79f8f}body.evening #fp p:last-child{color:#8f887a}
@@ -592,7 +592,8 @@ function resolve(G, move) {
   G.intel = clamp(G.intel, 0, 8);
   rec.reconFailed = h('recon') && s('hide');
 
-  // 4. Force
+  // 4. Force. Airstrikes help a raid only from the next week, because nobody knows on the same night what they have destroyed.
+  const guarded = G.dfn;
   if (h('strike')) {
     const aim = G.intel + (G.mapped ? 2 : 0), [a, b] = aim >= 6 ? [0, 9] : aim >= 4 ? [20, 90] : [150, 400];
     rec.strikeDead = between(G, a, b); rec.strikePentagon = Math.floor(rec.strikeDead * (0.1 + 0.25 * rnd(G)));
@@ -604,7 +605,7 @@ function resolve(G, move) {
     G.sup -= (aim < 4 ? 1 : 0) + (nato ? 0 : 2);
   }
   if (h('raid')) {
-    rec.raidWon = G.intel >= G.dfn + (nato ? 0 : 4);
+    rec.raidWon = G.intel >= guarded + (nato ? 0 : 4);
     G.esc += nato ? 1 : 2; G.sup -= (nato ? 0 : 2) + (rec.raidWon ? 0 : 2);
     rec.troops = rec.raidWon ? between(G, 0, 3) : between(G, 6, 24);
     rec.raidDead = rec.raidWon ? between(G, 0, 15) : between(G, 20, 80);
@@ -1035,7 +1036,7 @@ const ORDER_TEXT = {
   offer: ['Offer Santa terms', 'Ends the crisis if he is under enough pressure to sign'],
   lobby: ['Lobby a NATO member', 'Moves one country a step closer to approving force'],
   moscow: ['Bargain with Moscow', 'Asks Russia to stop supplying Santa. Russian foothold +1, public support −1'],
-  strike: ['Airstrikes', 'Clears the way for a raid. Defenses −3, production −1, escalation +1'],
+  strike: ['Airstrikes', 'Clears the way for a later raid. Defenses −3, production −1, escalation +1'],
   raid: ['Raid to capture Santa', 'Ends the crisis if it succeeds. Escalation +1'],
   intercept: ['Intercept the sleigh', 'Shoots it down if it flies. Escalation +2'],
   un: ['Make the case at the UN', 'Without public support, Congress blocks most orders. Public support +1'],
@@ -1126,7 +1127,7 @@ function explain(G, o, nato) {
     offer: ['Sends Santa a draft agreement, and you decide what each article says. He would need to be under more pressure before he accepted hard terms. Easier ones would be signed sooner, but he might not keep them, because some of them would leave us with no way to check on him.' + (G.log.some(r => r.orders.includes('offer')) ? '' : ' He is unlikely to sign the first draft that he receives.') + ' If he does not sign, his reply will show what he objects to or what he would like instead, so that you can change the draft the next time.', 'Ends the crisis if he signs'],
     lobby: ['You would telephone the leader of a country that has not agreed to an operation and ask for its support. NATO can act only if all 32 members agree, and each of the last three has set a condition of its own. If they all agreed, we could use force without losing support at home, and Santa would take our terms more seriously. His envoys are visiting the same governments, so a country can also move away from us.', 'One country moves a step toward approval'],
     recon: ['Sends aircraft over the Workshop for two days to photograph it. The pictures would give us a new count of Santa’s launchers. They would also help planners to tell the dormitories from the other buildings, which means that fewer elves would be killed in an airstrike and that soldiers would know their way in a raid. If Santa hides his equipment before the aircraft arrive, however, the flights would tell us nothing.', 'Intelligence +2, new estimate of defenses'],
-    strike: [(G.strikes > 1 ? 'Returns to the west side of the site to attack replacement launchers and the damaged production hall. ' : G.strikes === 1 ? 'Bombs the launchers that Santa still has, along with his power plant and a second production hall. The Workshop would lose its electricity. ' : 'Bombs Santa’s launchers after dark, so that transport aircraft could reach the Workshop in a later raid. A production hall would be damaged in the same attack. ') +
+    strike: [(G.strikes > 1 ? 'Returns to the west side of the site to attack replacement launchers and the damaged production hall. ' : G.strikes === 1 ? 'Bombs the launchers that Santa still has, along with his power plant and a second production hall. The Workshop would lose its electricity. ' : 'Bombs Santa’s launchers after dark, so that transport aircraft could reach the Workshop in a raid the following week. A production hall would be damaged in the same attack. ') +
       (aim < 4 ? 'Our pictures are still too poor to tell the dormitories from the other buildings. For that reason we expect more than 100 elves to be killed.' : aim < 6 ? 'Our pictures show where most of the dormitories are, but we would still expect dozens of elves to be killed.' : 'Our pictures are now good enough to avoid the dormitories, so we would expect few elves to be killed, if any.') + (nato ? '' : ' NATO has not approved the use of force, so we would be acting alone.'), 'Defenses −3, toy production −' + (G.strikes ? 3 : 2) + ', escalation +' + (nato ? 1 : 2) + ((nato ? 0 : 2) + (aim < 4 ? 1 : 0) ? ', public support −' + ((nato ? 0 : 2) + (aim < 4 ? 1 : 0)) : '')],
     raid: ['Lands soldiers from Delta Force at Santa’s residence to arrest him. ' + (nato ? 'Norwegian special forces would go with them and look for the 14 elves who were taken from the weather station. With the allies behind us, we would expect to succeed once our intelligence is at least equal to his defenses.' : 'Without NATO we could not use the allies’ bases, so our intelligence would have to be at least 4 higher than his defenses.') + ' On the current estimate that means ' + span(G.est.range.map(x => x + (nato ? 0 : 4))) + ', and we have ' + G.intel + '. If the raid failed, soldiers and elves would be killed, and Santa would still be in charge.', 'Ends the crisis if it succeeds. Escalation +' + (nato ? '1, public support −2 if it fails' : '2, public support −2, or −4 if it fails')],
     intercept: [(nato ? 'Two Danish fighters' : 'Two American fighters') + ' would wait over the Greenland Sea. If Santa flies, they would shoot down the sleigh as it crosses from eastern Europe. Santa would be killed. Children farther west would receive no presents.', 'Escalation +' + (nato ? 2 : 3) + ' if he flies' + alone],
@@ -1557,7 +1558,7 @@ function bulletin(G, rec) {
     ], NEWS.strike, 'WASHINGTON');
   }
   if (h('raid') && !rec.raidWon) add(95, earlier('raid') > 1 ? 'Another American raid on Workshop fails' : earlier('raid') ? 'Second American raid on Workshop fails' : 'American raid on Workshop fails', [
-    (earlier('raid') ? 'After the failure of their first raid, American special forces returned to Santa’s Workshop on Thursday to try again to arrest him. The guards had prepared for them, and two of their Ospreys were shot down on the approach. The surviving crews withdrew without reaching the residence.' : 'American special forces landed at Santa’s Workshop on Thursday with orders to arrest him. They met more air defenses than planners had expected, and two of their Ospreys were shot down on the approach. The soldiers who reached the ground held a position near the fence for two hours before their commander ordered them to withdraw.'),
+    (earlier('raid') ? 'After the failure of their first raid, American special forces returned to Santa’s Workshop on Thursday to try again to arrest him. The guards had prepared for them, and two of their Ospreys were shot down on the approach. The surviving crews withdrew without reaching the residence.' : 'American special forces landed at Santa’s Workshop on Thursday with orders to arrest him. ' + (h('strike') ? 'They left a few hours after the airstrikes, before the Air Force had been able to check what the bombs had destroyed. Some of the launchers were still working, and two of their Ospreys were shot down on the approach.' : 'They met more air defenses than planners had expected, and two of their Ospreys were shot down on the approach.') + ' The soldiers who reached the ground held a position near the fence for two hours before their commander ordered them to withdraw.'),
     'The Pentagon said that ' + count(rec.troops) + ' Americans were killed. ' + (earlier('raid') ? '' : 'Most of them belonged to Delta Force, according to two officials. The Pentagon, which rarely acknowledges that the unit exists, declined to comment on this. ') + (rec.nato ? 'Norwegian special forces had landed with the Americans, and four of them were wounded. ' : '') + 'According to United Nations observers, ' + elves(rec.raidDead) + ' also died in the fighting, most of them in the space between the fence and the dormitories.',
     (rec.nato ? 'NATO had approved the operation. Its ambassadors will meet on Friday to discuss whether to try again.' : 'NATO had not approved the operation. The German and French governments said that they learned of it from news reports.') + ' In Washington, the chairmen of the Senate and House armed services committees asked the Secretary of Defense to explain how Santa’s defenses had been underestimated.',
   ], NEWS.raid, 'WASHINGTON');
@@ -1802,6 +1803,19 @@ function wanted(G) { // the goal, what became of it, and whether it was reached
   return x ? [...x, { yes: 'Achieved', part: 'Partly achieved', no: 'Not achieved' }[E.verdict(G)]] : null;
 }
 
+// What the President's use of force did to NATO, judged apart from the goal.
+const forceUsed = r => r.orders.includes('strike') || r.orders.includes('raid') || (r.orders.includes('intercept') && r.flies) || (r.question === 'uprising' && r.answerTo === 0);
+function alliance(G) {
+  const all = G.log.filter(forceUsed), alone = all.filter(r => !r.nato).length, last = all[all.length - 1], agreed = G.log.some(r => r.agreed === undefined ? r.nato : r.agreed);
+  const [text, result] = G.ending === 'war' ? alone ? ['Russia attacked American forces after the United States had used force without NATO’s approval. Several members have said that the treaty does not oblige them to join the war.', 'Badly damaged'] : ['All 32 members have declared that they are at war with Russia.', 'Held together']
+    : alone > 1 ? ['The United States used force without NATO’s approval ' + (alone === 2 ? 'twice' : num(alone) + ' times') + '.' + (last.nato ? ' The members did approve the last operation.' : '') + ' Denmark has since asked Washington to remove some of its forces from Greenland, and several governments have stopped sharing intelligence about the Arctic with the United States.', 'Badly damaged']
+    : alone ? ['The United States used force once without NATO’s approval.' + (last.nato ? ' The members approved the operation that followed, but some' : ' Some') + ' governments have since stopped telling Washington in advance how they will vote at the United Nations, and Denmark now wants to approve each American flight from Greenland.', 'Damaged']
+    : all.length ? ['Every member had approved the use of force before it began.' + (G.dead >= 100 ? ' Because so many elves were killed, the Danish parliament has opened an inquiry into its government’s decision.' : ' None of them has withdrawn its support since.'), 'Held together']
+    : agreed ? ['The members agreed on an operation, which was never carried out. They have continued to meet every week about the Workshop.', 'Held together']
+    : ['The members never agreed on what to do about Santa. They are still discussing it every week, because the United States did not act without them.', 'Divided'];
+  return ['The NATO alliance', text, result];
+}
+
 function finalEvening(G, table) {
   return {
     headline: 'Evening', paras: EVENING, evening: true, table,
@@ -1838,7 +1852,7 @@ function paper(G) {
 function finalReport(G) {
   const last = G.log[G.log.length - 1], [headline, paras] = ending(G), e = G.ending;
   const freed = { war: 'It is not known. The Workshop was destroyed.', capture: 'Yes. American troops unbolted the dormitories.', revolt: G.helped === 'troops' ? 'Yes. American troops protected their strike.' : 'Yes. They freed themselves.', landed: 'Yes. The guards gave up after Santa was arrested.', sleigh: 'Yes. The guards left after Santa was killed.', settlement: (G.deal && G.deal.terms.elves === 'later' ? 'They are paid. They may leave after December 24.' : 'They are paid and may leave.') + (G.deal && G.deal.terms.trial === 'santa' ? '' : ' Santa still runs the Workshop.'), christmas: 'No.', nochristmas: 'No.' }[e];
-  const used = r => r.orders.includes('strike') || r.orders.includes('raid') || (r.orders.includes('intercept') && r.flies) || (r.question === 'uprising' && r.answerTo === 0);
+  const used = forceUsed;
   const answers = [
     ['Are the elves free?', freed + (G.released && !['war'].includes(e) ? ' The ' + num(G.released) + ' whom Santa released are in Norway.' : '')],
     ['How many of them died?', e === 'war' ? 'No count is possible.' : G.dead === 0 ? 'United Nations observers know of none.' : num(G.dead) + ', according to United Nations observers.' + (G.deadPentagon && G.deadPentagon < G.dead && G.log.some(r => r.strikeDead || r.raidDead) ? ' The Pentagon has acknowledged ' + num(G.deadPentagon) + '.' : '')],
@@ -1864,7 +1878,7 @@ function finalReport(G) {
     taskmaster: ['Santa was playing for time', 'He told every American envoy that he was considering the terms. He would have signed only an agreement that kept the elves at work until December 24, and he did not intend to keep it for long.'],
     holdout: ['Santa would not negotiate', 'Fair terms would have needed every kind of pressure at once. He might have signed loose ones, but nobody would have been there to see whether he kept them. The surest way to end his rule was to capture him.'],
   }[G.santa];
-  return { headline, paras, answers, santa: truth, table, wanted: wanted(G), later: later(G), paper: paper(G) };
+  return { headline, paras, answers, santa: truth, table, wanted: wanted(G), alliance: alliance(G), later: later(G), paper: paper(G) };
 }
 
 const api = { ARTICLES, easier, CONDITION, stand, DATES, DAYS, NAME, staff, ORDER_TEXT, orderName, ORDER_GROUPS, explain, list, PLEDGE_TEXT, THEORIES, QUESTION_TEXT, position, pressure, news, report, advice, question, bulletin, finalReport, theory, span };
@@ -2273,6 +2287,7 @@ function drawSubmit() {
   if (force.length && !nato) out.push([1, 'NATO has not approved the use of force. Acting without it costs 2 public support and 1 escalation' + (force.length > 1 ? ' for each operation.' : '.')]);
   const shaky = E.COUNTRIES.filter(c => votes()[c] < 2);
   if (force.length && nato && shaky.length) out.push([0, `NATO’s approval is provisional. Santa’s envoys could still persuade ${W.list(shaky.map(c => W.NAME[c])).replace(/ and (?=[^ ]+$)/, ' or ')} to withdraw it this week. The operation would then go ahead without NATO, at a cost of 2 public support and 1 escalation.`]);
+  if (h('strike') && h('raid')) out.push([1, 'The raid would begin before anyone knows what the airstrikes have destroyed, so it would face Santa’s defenses at their present strength. Airstrikes only help a raid in a later week.']);
   if (h('strike') && G.intel + (G.mapped || (G.question === 'letter' && S.answer === 0) ? 2 : 0) < 4) out.push([1, h('recon') && G.intel >= 2 ? 'If reconnaissance fails, bombs will probably hit the dormitories.' : 'Our images are too poor to tell the dormitories from other buildings. Bombs will probably hit them.']);
   const [lo, hi] = E.outlook(G, move(), nato);
   if (lo >= 10) out.unshift([1, 'These decisions would bring escalation to 10, and the United States would be at war with Russia.']);
@@ -2329,7 +2344,7 @@ function drawFinal() {
   $('fpic').setAttribute('role', 'img'); $('fpic').setAttribute('aria-label', alt);
   $('fd').textContent = ['christmas', 'nochristmas', 'landed'].includes(G.ending) ? 'December 25' : W.DATES[G.round]; $('fh').textContent = f.headline;
   $('fp').innerHTML = f.paras.map(p => `<p>${p}</p>`).join('');
-  $('fw').hidden = !f.wanted; if (f.wanted) $('fw').innerHTML = `<b>${f.wanted[0]}</b><p>${f.wanted[1]}</p><p>Result: <strong>${f.wanted[2]}</strong></p>`;
+  $('fw').hidden = !f.wanted; if (f.wanted) $('fw').innerHTML = [f.wanted, f.alliance].filter(Boolean).map(w => `<div><b>${w[0]}</b><p>${w[1]}</p><p>Result: <strong>${w[2]}</strong></p></div>`).join('');
   $('fl').innerHTML = f.later.map(p => `<p>${p}</p>`).join('');
   $('fform').hidden = !f.paper; $('fform').innerHTML = f.paper ? `<p>${f.paper[0]}</p><h3>${f.paper[1]}</h3><table><tbody>${f.paper[2].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v || '<span role="img" aria-label="Left blank"></span>'}</td></tr>`).join('')}</tbody></table>` : '';
   $('fa').innerHTML = f.answers.map(([q, a]) => `<div><dt>${q}</dt><dd>${a}</dd></div>`).join('');
