@@ -209,6 +209,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:t
 #final .stackp{font-size:17px;max-width:680px;margin:18px 0 30px}
 #final h2{margin:34px 0 6px;font-size:21px}
 #final dl{margin:0;border-top:2px solid #111}#final dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px;border-bottom:1px solid var(--line);padding:9px 0}#final dd{margin:0;font-weight:700}
+#faar{background:#fff;border:1px solid var(--line);padding:14px 22px 20px;margin:0 0 34px;font-size:16px}#faar h3{font-size:20px;margin:2px 0 12px;text-wrap:balance}#faar h4+p,#faar h4+ol{margin-top:4px}#faar .mark{max-width:none}#faar details{margin-top:16px}#faar summary{font-weight:700;color:var(--blue);cursor:pointer}.aarc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 34px}.aarc h4{margin-top:14px}#faar .maps{align-items:start}#faar .units{margin-top:14px;font-size:15px}#faar .units th{width:34%;font-size:15px}#faar .units td{font-size:15px}.cut{display:inline-block;width:11em;height:1em;background:#111;vertical-align:-.12em}@media(max-width:700px){#faar{padding:14px 14px 18px}.aarc{grid-template-columns:minmax(0,1fr)}}
 #fform{max-width:680px;margin:20px 0 0;padding:16px 20px 18px;background:#fff;border:1px solid var(--line);font-size:15px}#fform h3{font-size:17px;margin:2px 0 10px}#fform table{width:100%;border-collapse:collapse}#fform th,#fform td{border:1px solid #8b9398;padding:6px 10px;text-align:left;vertical-align:top;font-weight:400}#fform th{width:38%;background:#eef0f1}#fform td{font-weight:700}
 #fw{border:1px solid var(--blue);background:#fff;padding:14px 18px;margin-bottom:32px;max-width:680px}#fw b{display:block;color:var(--blue)}#fw p{margin-top:4px}#fw div+div{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}body.evening{--g:#08080a;--ink:#b9b1a2;--line:#2c2a2a;--blue:#8b8577;--warn:#b9b1a2;color-scheme:dark}
 body.evening #fw{background:none}body.evening #final h1{font:400 64px/1 'IM Fell English',Georgia,serif;color:#d8cfbd}
@@ -236,6 +237,7 @@ body.evening .main{background:#141416;color:#b9b1a2}body.evening thead th,body.e
   <p id="fd" style="margin-top:20px"></p><h1 tabindex="-1" id="fh"></h1>
   <div class="stackp" id="fp"></div>
   <div id="fw" class="want"></div>
+  <article id="faar" class="plan" hidden></article>
   <h2 style="margin-top:0">Final report</h2><dl id="fa"></dl>
   <h2 id="ft"></h2><p id="fs"></p>
   <h2>Six months later</h2><div class="stackp" id="fl" style="margin-top:8px"></div><div id="fform" hidden></div>
@@ -371,6 +373,8 @@ function newGame(seed) {
   // A government seldom falls, so in most games another event takes the place of Canada's. It happens in about one game in three.
   const fall = deck.indexOf('canada');
   if (fall < ROUNDS && rnd(G) < 0.58) [deck[fall], deck[ROUNDS]] = [deck[ROUNDS], deck[fall]];
+  // A storm in the last week would ground the aircraft with no week left to use them, so it comes earlier.
+  if (deck[ROUNDS - 1] === 'storm') { const k = Math.floor(rnd(G) * (ROUNDS - 1)); [deck[k], deck[ROUNDS - 1]] = ['storm', deck[k]]; }
   G.events = deck.slice(0, ROUNDS);
   nextRound(G);
   return G;
@@ -393,6 +397,8 @@ function nextRound(G) {
     const j = G.events.findIndex((x, i) => i >= G.round && !AT_WORK.includes(x));
     if (j > 0) [G.events[G.round - 1], G.events[j]] = [G.events[j], G.events[G.round - 1]]; else G.events[G.round - 1] = 'none';
   }
+  // A strike can push a storm into the last week, and games begun before this rule may still have one there.
+  if (G.round === ROUNDS && G.events[ROUNDS - 1] === 'storm') G.events[ROUNDS - 1] = G.events.includes('quiet') ? 'none' : 'quiet';
   const e = G.event = G.events[G.round - 1], un = G.un;
   if (e === 'report') { G.un = Math.max(un, Math.min(8, un + 1)); G.sup += 1; }
   if (e === 'letters') G.sup -= 1;
@@ -1856,6 +1862,28 @@ function paper(G) {
 }
 // The fighters that wait for the sleigh: Denmark's only fighter squadron, or an American one from Alaska if NATO has not approved.
 const jets = nato => nato ? 'Eskadrille 727' : 'the 356th Fighter Squadron';
+// The after-action report on the interception, in the order that such reports use: the plan, the events, then what to keep and what to change.
+function actionReport(nato) {
+  return {
+    nato, mark: nato ? 'NATO Secret' : 'Secret//NOFORN', office: nato ? 'Combined Air Operations Centre, Bodø' : 'United States Northern Command, Peterson Space Force Base',
+    title: 'After-action report: interception of the sleigh, December 24, 2026',
+    facts: [['Aircraft', nato ? 'Two F‑35A, Eskadrille 727, call signs Viking 21 and Viking 22' : 'Two F‑35A, 356th Fighter Squadron, call signs Demon 21 and Demon 22'], ['Tanker', nato ? 'One A330, French Air and Space Force' : 'One KC‑135, 168th Wing, Alaska Air National Guard'], ['Weapons used', ''], ['Own losses', 'None']],
+    planned: 'The two aircraft were to wait over the Greenland Sea, out of range of the launchers at the Workshop, and to shoot down the sleigh before it reached Greenland. The pilots had to identify it by sight first and then ask for the order to be confirmed.',
+    events: [
+      ...(nato ? [['2041Z', 'Both aircraft take off from Kangerlussuaq.'], ['2150Z', 'They refuel over eastern Greenland.']]
+        : [['2104Z', 'Both aircraft take off from Pituffik.'], ['2119Z', 'Denmark’s Joint Arctic Command in Nuuk asks them by radio who they are. The pilots do not answer, because Denmark has not been told about the flight.'], ['2155Z', 'They refuel over eastern Greenland.']]),
+      ['2231Z', 'NORAD reports that the sleigh is over eastern Europe and is flying west.'], ['2246Z', 'Both aircraft begin to circle over the Greenland Sea (1).'],
+      ['2332Z', 'As the fighters come up beside the sleigh, Santa slows down and raises a hand to the pilots. They identify him by sight (2).'],
+      ...(nato ? [['2335Z', 'Bodø confirms the order. The pilots ask for it to be repeated, because their own orders use a different name for the target.'], ['2339Z', 'Bodø confirms the order again.']] : [['2336Z', 'Northern Command confirms the order.']]),
+      ['2341Z', 'The sleigh is shot down (3).'], ['2349Z', 'The pilots report wreckage and a large number of parcels on the water.'], nato ? ['0218Z', 'Both aircraft land at Kangerlussuaq.'] : ['0204Z', 'Both aircraft land at Pituffik.'],
+      ['0245Z', 'A Norwegian rescue helicopter from Longyearbyen reaches the wreckage. It finds no survivors.'], ['0310Z', 'A Russian patrol aircraft from Severomorsk reaches the area and circles it for 40 minutes.'],
+    ],
+    why: 'Santa did not try to get away. Canadian fighters have met him every Christmas Eve for decades, and each time he has slowed down so that they could keep up with him. He probably took the two aircraft for that escort.',
+    sustain: ['The pilots identified the sleigh by sight before they asked for the order to be confirmed, as the plan required.', 'The tanker arrived on time, so both aircraft were able to stay in the area until the sleigh came.'],
+    improve: ['Nobody had told the NORAD office that runs the public map about the operation, so the map went on showing the sleigh until it was shot down. That office should be told before any later operation on December 24.',
+      nato ? 'The order from Bodø called the target “the sleigh,” while the squadron’s own orders called it “julemandens kane.” Everyone involved should use the same name.' : 'The pilots had no instructions for a call from the Danish command. Before another flight like this one, either Denmark should be told about it or the pilots should be told what to say.'],
+  };
+}
 function finalReport(G) {
   const last = G.log[G.log.length - 1], [headline, paras] = ending(G), e = G.ending;
   const freed = { war: 'It is not known. The Workshop was destroyed.', capture: 'Yes. American troops unbolted the dormitories.', revolt: G.helped === 'troops' ? 'Yes. American troops protected their strike.' : 'Yes. They freed themselves.', landed: 'Yes. The guards gave up after Santa was arrested.', sleigh: 'Yes. The guards left after Santa was killed.', settlement: (G.deal && G.deal.terms.elves === 'later' ? 'They are paid. They may leave after December 24.' : 'They are paid and may leave.') + (G.deal && G.deal.terms.trial === 'santa' ? '' : ' Santa still runs the Workshop.'), christmas: 'No.', nochristmas: 'No.' }[e];
@@ -1885,7 +1913,7 @@ function finalReport(G) {
     taskmaster: ['Santa was playing for time', 'He told every American envoy that he was considering the terms. He would have signed only an agreement that kept the elves at work until December 24, and he did not intend to keep it for long.'],
     holdout: ['Santa would not negotiate', 'Fair terms would have needed every kind of pressure at once. He might have signed loose ones, but nobody would have been there to see whether he kept them. The surest way to end his rule was to capture him.'],
   }[G.santa];
-  return { headline, paras, answers, santa: truth, table, wanted: wanted(G), alliance: alliance(G), later: later(G), paper: paper(G) };
+  return { headline, paras, answers, santa: truth, table, wanted: wanted(G), alliance: alliance(G), aar: e === 'sleigh' ? actionReport(last.nato) : null, later: later(G), paper: paper(G) };
 }
 
 const api = { ARTICLES, easier, CONDITION, stand, DATES, DAYS, NAME, staff, ORDER_TEXT, orderName, ORDER_GROUPS, explain, list, PLEDGE_TEXT, THEORIES, QUESTION_TEXT, position, pressure, news, report, advice, question, bulletin, finalReport, jets, theory, span };
@@ -2090,7 +2118,29 @@ function strikeTimes(nato) {
     [-4, -2, 0, 2, 4].map(h => `<path d="M${X(h)} 24V226" stroke="${h ? '#c3cacf' : RED}" stroke-width="${h ? 1 : 2.6}"/>` + T(X(h), 252, h ? (h > 0 ? 'H+' : 'H−') + Math.abs(h) : 'H', h ? '' : 'red', h === 4 ? 'end' : 'middle')).join('') +
     rows.map(([s, a, b], i) => T(16, 56 + i * 48, s) + `<rect x="${X(a)}" y="${36 + i * 48}" width="${X(b) - X(a)}" height="28" fill="${i === 3 ? BLUE : '#8fa8c6'}"/>` + (i === 3 ? `<rect x="${X(-.18)}" y="${32 + i * 48}" width="${X(.18) - X(-.18)}" height="36" fill="${RED}"/>` : '')).join(''));
 }
-root.Maps = { strikeRoute, strikeSite, strikeTimes, arctic, station, boundary, nato, pair, camp, toys, raidRoute, raidSite, intercept };
+// What happened on December 24, drawn afterward: the flight, the sleigh, and everyone who came later.
+function shootdown(nato) {
+  const k = 1.65, o = [72, 276], p = q => [+((q[0] - o[0]) * k).toFixed(1), +((q[1] - o[1]) * k).toFixed(1)], A = D.at, w = p([292, 292]), base = p(nato ? [89.2, 457.9] : A.pituffik), wait = p([262, 442]), met = p([292, 468.7]), end = p([281, 463.5]), lyr = p(A.longyearbyen), sev = p(A.severomorsk);
+  const fuel = p(nato ? [168, 470] : [203, 412]), out = nato ? `M${base}Q${p([128, 472])} ${fuel}T${wait[0] - 34} ${wait[1] + 2}` : `M${base}Q${p([170, 392])} ${fuel}T${wait[0] - 34} ${wait[1]}`, home = nato ? `M${end}Q${p([190, 510])} ${base[0] + 12} ${base[1] + 6}` : `M${end}Q${p([176, 440])} ${base[0] + 3} ${base[1] + 14}`;
+  const sleigh = `M${p([446, 632])}Q${p([372, 524])} ${met}L${end}`, usual = `M${end}Q${p([200, 494])} ${p([66, 548])}`, line = (d, c, wd, dash = '', a = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${wd}"${dash ? ` stroke-dasharray="${dash}"` : ''}${a ? ` marker-end="url(#${a})"` : ''}/>`;
+  return near(o[0], o[1], k, `<defs>${arrow('sb', BLUE)}${arrow('sg', GREEN)}${arrow('sr', '#5b6469')}</defs>` + [out, home, sleigh].map(d => `<path d="${d}" ${EDGE}/>`).join('') +
+    line(usual, RED, 1.8, '3 6') + line(`M${lyr}L${end[0] + 16} ${end[1] - 13}`, GREEN, 2.4, '7 5', 'sg') + line(`M${sev}Q${p([350, 452])} ${end[0] + 40} ${end[1] - 1}`, '#5b6469', 2.4, '7 5', 'sr') +
+    line(home, BLUE, 2.2, '8 6', 'sb') + line(out, BLUE, 3.2) + `<ellipse cx="${wait[0]}" cy="${wait[1]}" rx="34" ry="15" fill="none" stroke="#fff" stroke-width="6" opacity=".8"/><ellipse cx="${wait[0]}" cy="${wait[1]}" rx="34" ry="15" fill="none" stroke="${BLUE}" stroke-width="3.2"/><circle cx="${fuel[0]}" cy="${fuel[1]}" r="6" fill="#fff" stroke="${BLUE}" stroke-width="2.6"/>` +
+    line(sleigh, RED, 3.2) + `<path d="M${end[0] - 7} ${end[1] - 7}l14 14m0 -14l-14 14" stroke="#fff" stroke-width="7"/><path d="M${end[0] - 7} ${end[1] - 7}l14 14m0 -14l-14 14" stroke="${RED}" stroke-width="3.6"/>` +
+    site(...w, 8) + own(...base, 7) + un(...lyr, 7) + theirs(...sev, 8) + n(wait[0], wait[1] - 30, 1) + n(met[0] + 16, met[1] + 22, 2) + n(end[0] - 12, end[1] + 27, 3) +
+    T(w[0] + 16, w[1] + 5, 'Santa’s Workshop', 'b') + (nato ? T(base[0] - 14, base[1] - 24, 'Kangerlussuaq', 'b') : T(base[0] - 12, base[1] - 14, 'Pituffik', 'b', 'middle')) + T(lyr[0] + 13, lyr[1] - 8, 'Longyearbyen') + T(sev[0] + 8, sev[1] + 28, 'Severomorsk', '', 'end') +
+    T(fuel[0] + (nato ? 0 : 12), fuel[1] - (nato ? 14 : 8), 'Refueling', 'blue', nato ? 'middle' : '') + T(p([392, 566])[0], p([392, 566])[1], 'Sleigh', 'red', 'end') + T(p([92, 552])[0], p([92, 552])[1] + 26, 'Route in other years', 'red') + scale(262, 538, K * k, 500),
+    'Map of the interception. The sleigh comes from eastern Europe and its track ends over the Greenland Sea. Two fighters fly there from ' + (nato ? 'Kangerlussuaq' : 'Pituffik') + ', refuel over Greenland, circle, meet the sleigh and fly back. A rescue helicopter comes from Longyearbyen and a Russian aircraft from Severomorsk.');
+}
+// Speed against time, from the radar. He slows down when the fighters join him.
+function sleighSpeed() {
+  const X = m => 74 + m * 5.6, Y = v => 232 - v * .1, jag = [0, 18, -14, 22, 6, -20, 12, 26, -8, 14, -18, 8], fast = Array.from({ length: 58 }, (_, m) => `${X(m).toFixed(1)} ${Y(1890 + jag[m % 12] + (m % 7) * 3).toFixed(1)}`).join('L');
+  return svg(600, 280, 'Chart of speed against time. The sleigh flies at about 1,900 miles per hour until 2329Z, slows to 480 when the fighters join it, and disappears at 2341Z.', '<rect width="600" height="280" fill="#fff"/>' +
+    [0, 500, 1000, 1500, 2000].map(v => `<path d="M74 ${Y(v)}H584" stroke="${v ? '#d5dadd' : INK}" stroke-width="${v ? 1 : 1.6}"/>` + T(64, Y(v) + 5, v.toLocaleString('en-US'), '', 'end')).join('') + [[0, '2230Z'], [30, '2300Z'], [60, '2330Z'], [90, '0000Z']].map(([m, s]) => `<path d="M${X(m)} 232v6" stroke="${INK}" stroke-width="1.6"/>` + T(X(m), 258, s, '', m === 90 ? 'end' : 'middle')).join('') +
+    `<path d="M${X(16)} ${Y(470)}L${X(59)} ${Y(470)}L${X(62)} ${Y(490)}H${X(71)}L${X(74)} ${Y(560)}H${X(90)}" fill="none" stroke="${BLUE}" stroke-width="2.4" stroke-dasharray="8 5"/><path d="M${fast}L${X(62)} ${Y(480)}H${X(71)}" fill="none" stroke="${RED}" stroke-width="3.2" stroke-linejoin="round"/><circle cx="${X(71)}" cy="${Y(480)}" r="5.5" fill="${RED}" stroke="#fff" stroke-width="1.5"/>` +
+    T(X(6), Y(1890) + 26, 'Sleigh', 'red') + T(X(18), Y(470) - 10, 'Fighters', 'blue') + T(X(71), Y(480) - 14, '2341Z', 'red', 'middle'));
+}
+root.Maps = { shootdown, sleighSpeed, strikeRoute, strikeSite, strikeTimes, arctic, station, boundary, nato, pair, camp, toys, raidRoute, raidSite, intercept };
 })(this);
 
 </script>
@@ -2353,6 +2403,12 @@ function drawFinal() {
   $('fp').innerHTML = f.paras.map(p => `<p>${p}</p>`).join('');
   $('fw').hidden = !f.wanted; if (f.wanted) $('fw').innerHTML = [f.wanted, f.alliance].filter(Boolean).map(w => `<div><b>${w[0]}</b><p>${w[1]}</p><p>Result: <strong>${w[2]}</strong></p></div>`).join('');
   $('fl').innerHTML = f.later.map(p => `<p>${p}</p>`).join('');
+  const a = f.aar; $('faar').hidden = !a;
+  $('faar').innerHTML = a ? `<p class="mark">${a.mark}</p><p>${a.office}</p><h3>${a.title}</h3>
+    <div class="maps"><figure><figcaption>A. Tracks of the aircraft and the sleigh</figcaption><div class="map">${Maps.shootdown(a.nato)}</div></figure><div><figure><figcaption>B. Speed, in miles per hour</figcaption><div class="map">${Maps.sleighSpeed()}</div></figure>
+    <table class="units"><tbody>${a.facts.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v || '<span class="cut" role="img" aria-label="Blacked out"></span>'}</td></tr>`).join('')}</tbody></table></div></div>
+    <details${innerWidth > 700 ? ' open' : ''}><summary>Read the report</summary><div class="aarc"><div><h4>What was planned</h4><p>${a.planned}</p><h4>What happened</h4><ul>${a.events.map(([z, s]) => `<li><b>${z}</b><span>${s}</span></li>`).join('')}</ul><p class="fig">Z marks Greenwich time.</p></div>
+    <div><h4>Why</h4><p>${a.why}</p><h4>To sustain</h4><ol>${a.sustain.map(s => `<li>${s}</li>`).join('')}</ol><h4>To improve</h4><ol>${a.improve.map(s => `<li>${s}</li>`).join('')}</ol></div></div></details>` : '';
   $('fform').hidden = !f.paper; $('fform').innerHTML = f.paper ? `<p>${f.paper[0]}</p><h3>${f.paper[1]}</h3><table><tbody>${f.paper[2].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v || '<span role="img" aria-label="Left blank"></span>'}</td></tr>`).join('')}</tbody></table>` : '';
   $('fa').innerHTML = f.answers.map(([q, a]) => `<div><dt>${q}</dt><dd>${a}</dd></div>`).join('');
   $('ft').textContent = f.santa[0]; $('fs').textContent = f.santa[1];
